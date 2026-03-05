@@ -2,7 +2,7 @@
 
 ## Prerequisites
 
-- Node.js 16+ and npm
+- Node.js 20+ and npm
 - TypeScript (`npm install -g typescript`)
 - Azure DevOps Extension CLI (`npm install -g tfx-cli`)
 - A Visual Studio Marketplace publisher account
