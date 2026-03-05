@@ -2,7 +2,7 @@
   "manifestVersion": 1,
   "id": "copilot-code-review-bot",
   "publisher": "rhyskoedijk",
-  "version": "2.0.20",
+  "version": "2.0.26",
   "name": "GitHub Copilot Code Review",
   "description": "Review code using GitHub Copilot CLI",
   "public": false,

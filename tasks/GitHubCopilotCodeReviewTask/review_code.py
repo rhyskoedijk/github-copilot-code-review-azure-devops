@@ -793,9 +793,9 @@ def post_individual_review_comments(review: dict):
     if verdict == "APPROVE":
         summary_lines.append("✅ Looks Good! No issues found.")
     elif "REQUEST" in verdict or "CHANGES" in verdict:
-        summary_lines.append("🚧 Changes have been suggested; Review them for relevance and accuracy.")
+        summary_lines.append("🚧 Changes have been suggested. You should check they are relevant and accurate.")
     else:
-        summary_lines.append("💬 Comments have been made; Review them for relevance and accuracy.")
+        summary_lines.append("💬 Comments have been made; You should check they are relevant and accurate.")
     summary_lines.append("")
     
     # Summary
