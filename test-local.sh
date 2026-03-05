@@ -81,7 +81,7 @@ export GITHUB_TOKEN="$GITHUB_PAT"
 
 # Change to task directory
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-cd "$SCRIPT_DIR/tasks/AICodeReviewTask"
+cd "$SCRIPT_DIR/tasks/GitHubCopilotCodeReviewTask"
 
 echo "Running AI Code Review task..."
 echo ""

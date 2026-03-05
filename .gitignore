@@ -3,7 +3,7 @@ node_modules/
 
 # Build outputs
 *.js
-!tasks/AICodeReviewTask/index.js
+!tasks/GitHubCopilotCodeReviewTask/index.js
 *.js.map
 *.d.ts
 

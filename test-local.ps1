@@ -69,7 +69,7 @@ Write-Host "  Debug:          $($Debug.IsPresent)"
 Write-Host ""
 
 # Change to task directory
-$taskDir = Join-Path $PSScriptRoot "tasks\AICodeReviewTask"
+$taskDir = Join-Path $PSScriptRoot "tasks\GitHubCopilotCodeReviewTask"
 Push-Location $taskDir
 
 try {

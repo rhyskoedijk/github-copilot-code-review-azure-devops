@@ -53,7 +53,7 @@ steps:
 - checkout: self
   fetchDepth: 0  # Required for full diff
 
-- task: AICodeReview@2
+- task: GitHubCopilotCodeReview@2
   inputs:
     githubPat: $(GitHubPAT)
     copilotModel: 'claude-sonnet-4.5'
@@ -126,7 +126,7 @@ The extension uses a **skill-based prompt system** that automatically adapts to 
 When you provide a `customPrompt` or `promptFile`, it takes priority over the skill-based system:
 
 ```yaml
-- task: AICodeReview@2
+- task: GitHubCopilotCodeReview@2
   inputs:
     githubPat: $(GitHubPAT)
     copilotModel: 'claude-sonnet-4.5'
@@ -144,7 +144,7 @@ When you provide a `customPrompt` or `promptFile`, it takes priority over the sk
 Create a `.copilot/review-prompt.txt` in your repo:
 
 ```yaml
-- task: AICodeReview@2
+- task: GitHubCopilotCodeReview@2
   inputs:
     githubPat: $(GitHubPAT)
     promptFile: '$(Build.SourcesDirectory)/.copilot/review-prompt.txt'
@@ -343,8 +343,8 @@ If you see "JSON parse error" in the logs, the AI response was truncated or malf
 
 ## Support
 
-- [GitHub Issues](https://github.com/rs-001-ai/ai-code-review-extension-copilot/issues)
-- [Documentation](https://github.com/rs-001-ai/ai-code-review-extension-copilot)
+- [GitHub Issues](https://github.com/rhyskoedijk/github-copilot-code-review-azure-devops/issues)
+- [Documentation](https://github.com/rhyskoedijk/github-copilot-code-review-azure-devops)
 
 ## License
 
