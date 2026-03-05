@@ -838,6 +838,21 @@ def post_individual_review_comments(review: dict):
         issue["_severity_label"] = "🔵 Suggestion:"
         all_issues.append(issue)
     
+    # Backward compatibility: handle old "issues" format
+    if not all_issues:
+        issues = review.get("issues", [])
+        for issue in issues:
+            severity = issue.get("severity", "medium")
+            if severity == "critical":
+                issue["_severity_label"] = "🔴 Critical:"
+            elif severity == "high":
+                issue["_severity_label"] = "🟠 High:"
+            elif severity == "medium":
+                issue["_severity_label"] = "🟡 Medium:"
+            else:
+                issue["_severity_label"] = "🔵 Suggestion:"
+            all_issues.append(issue)
+    
     # Separate issues into file-specific and general
     file_issues = []
     general_issues = []
