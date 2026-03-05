@@ -585,6 +585,315 @@ def post_pr_comment(content: str, comment_type: int = 1):
     log.info("Posted review comment to PR")
 
 
+def extract_file_and_line(issue: dict) -> tuple:
+    """
+    Extract file path and line number from an issue dictionary.
+    Returns: (file_path: str, line_number: int or None)
+    """
+    file_path = issue.get("file", "").strip()
+    line_num = issue.get("line")
+    
+    # Try to convert line number to int if it exists
+    if line_num:
+        try:
+            line_num = int(line_num)
+        except (ValueError, TypeError):
+            line_num = None
+    
+    return (file_path, line_num)
+
+
+def post_file_comment_thread(issue: dict, severity_label: str = ""):
+    """
+    Post a comment thread with threadContext for a file-specific issue.
+    The threadContext enables Azure DevOps to show the comment inline with the code.
+    """
+    file_path, line_num = extract_file_and_line(issue)
+    
+    if not file_path:
+        return  # Skip if no file reference
+    
+    # Build comment content
+    title = issue.get("title", "Issue")
+    category = issue.get("category", "")
+    changed_code = issue.get("changed_code", "")
+    problem = issue.get("problem", issue.get("description", ""))
+    impact = issue.get("impact", "")
+    solution = issue.get("solution", issue.get("suggestion", ""))
+    
+    lines = []
+    
+    # Header with severity and category
+    header = f"## {severity_label} {title}" if severity_label else f"## {title}"
+    if category:
+        header += f" [{category}]"
+    lines.append(header)
+    lines.append("")
+    
+    # Location info
+    location = f"`{file_path}"
+    if line_num:
+        location += f":{line_num}"
+    location += "`"
+    lines.append(f"**File:** {location}")
+    lines.append("")
+    
+    # Changed code snippet
+    if changed_code:
+        lines.append("**Changed Code:**")
+        lines.append("```")
+        lines.append(changed_code[:500])
+        lines.append("```")
+        lines.append("")
+    
+    # Problem
+    if problem:
+        lines.append(f"**Problem:** {problem}")
+        lines.append("")
+    
+    # Impact
+    if impact:
+        lines.append(f"**Impact:** {impact}")
+        lines.append("")
+    
+    # Solution
+    if solution:
+        lines.append(f"**Solution:** {solution}")
+        lines.append("")
+    
+    content = "\n".join(lines)
+    
+    # Build thread data with threadContext
+    base_url = SYSTEM_COLLECTIONURI.rstrip("/")
+    project = parse.quote(SYSTEM_TEAMPROJECT)
+    repo = parse.quote(BUILD_REPOSITORY_NAME)
+    pr_id = SYSTEM_PULLREQUEST_PULLREQUESTID
+    
+    url = (f"{base_url}/{project}/_apis/git/repositories/{repo}"
+           f"/pullrequests/{pr_id}/threads")
+    
+    thread_data = {
+        "comments": [
+            {
+                "parentCommentId": 0,
+                "content": content,
+                "commentType": 1,
+            }
+        ],
+        "status": 1,  # Active
+    }
+    
+    # Add threadContext if we have file info
+    if file_path:
+        thread_context = {
+            "filePath": file_path if file_path.startswith("/") else f"/{file_path}"
+        }
+        
+        # Add line number if available
+        if line_num:
+            thread_context["rightFileStart"] = {
+                "line": line_num,
+                "offset": 1
+            }
+            thread_context["rightFileEnd"] = {
+                "line": line_num,
+                "offset": 999  # End of line
+            }
+        
+        thread_data["threadContext"] = thread_context
+    
+    ado_api_request(url, method="POST", data=thread_data)
+    log.info(f"Posted file-specific comment to {file_path}:{line_num or 'N/A'}")
+
+
+def post_general_comment_thread(summary: str, issues: list, severity_label: str = ""):
+    """
+    Post a comment thread for general issues without file references.
+    Creates a parent comment with summary and child comments for each issue.
+    """
+    if not issues:
+        return
+    
+    base_url = SYSTEM_COLLECTIONURI.rstrip("/")
+    project = parse.quote(SYSTEM_TEAMPROJECT)
+    repo = parse.quote(BUILD_REPOSITORY_NAME)
+    pr_id = SYSTEM_PULLREQUEST_PULLREQUESTID
+    
+    url = (f"{base_url}/{project}/_apis/git/repositories/{repo}"
+           f"/pullrequests/{pr_id}/threads")
+    
+    # Build parent comment with summary
+    parent_lines = []
+    parent_lines.append(f"## {severity_label} Summary" if severity_label else "## General Issues")
+    parent_lines.append("")
+    parent_lines.append(summary if summary else f"Found {len(issues)} issue(s) without specific file references:")
+    parent_lines.append("")
+    
+    parent_content = "\n".join(parent_lines)
+    
+    # Build comments array: parent + children
+    comments = [
+        {
+            "parentCommentId": 0,
+            "content": parent_content,
+            "commentType": 1,
+        }
+    ]
+    
+    # Add each issue as a child comment
+    for idx, issue in enumerate(issues, 1):
+        title = issue.get("title", "Issue")
+        category = issue.get("category", "")
+        problem = issue.get("problem", issue.get("description", ""))
+        impact = issue.get("impact", "")
+        solution = issue.get("solution", issue.get("suggestion", ""))
+        
+        child_lines = []
+        child_lines.append(f"**{idx}. {title}**")
+        if category:
+            child_lines.append(f"*Category: {category}*")
+        child_lines.append("")
+        
+        if problem:
+            child_lines.append(f"**Problem:** {problem}")
+            child_lines.append("")
+        
+        if impact:
+            child_lines.append(f"**Impact:** {impact}")
+            child_lines.append("")
+        
+        if solution:
+            child_lines.append(f"**Solution:** {solution}")
+            child_lines.append("")
+        
+        comments.append({
+            "parentCommentId": 1,  # Reply to first comment
+            "content": "\n".join(child_lines),
+            "commentType": 1,
+        })
+    
+    thread_data = {
+        "comments": comments,
+        "status": 1,  # Active
+    }
+    
+    ado_api_request(url, method="POST", data=thread_data)
+    log.info(f"Posted general comment thread with {len(issues)} issue(s)")
+
+
+def post_individual_review_comments(review: dict):
+    """
+    Post review comments as individual threads.
+    - File-specific issues: Individual threads with threadContext
+    - General issues: One thread with summary parent and child comments
+    - Overall summary: One thread with PR overview
+    """
+    # Post overall summary first
+    summary_lines = []
+    summary_lines.append("## 🤖 GitHub Copilot Code Review")
+    summary_lines.append("")
+    
+    # Overall Assessment
+    verdict = review.get("overall_assessment", review.get("verdict", "COMMENT")).upper()
+    if verdict == "APPROVE":
+        summary_lines.append("**✅ Overall Assessment: LOOKS GOOD**")
+    elif "REQUEST" in verdict or "CHANGES" in verdict:
+        summary_lines.append("**⚠️ Overall Assessment: REQUEST CHANGES**")
+    else:
+        summary_lines.append("**💬 Overall Assessment: COMMENTS**")
+    summary_lines.append("")
+    
+    # Summary
+    summary_text = review.get("summary", "")
+    if summary_text:
+        summary_lines.append(f"> {summary_text}")
+        summary_lines.append("")
+    
+    # Positive Notes
+    positive_notes = review.get("positive_notes", [])
+    if positive_notes:
+        summary_lines.append("### ✅ Positive Notes")
+        summary_lines.append("")
+        for note in positive_notes:
+            summary_lines.append(f"- {note}")
+        summary_lines.append("")
+    
+    # Post summary comment
+    post_pr_comment("\n".join(summary_lines))
+    
+    # Collect all issues from different severity categories
+    all_issues = []
+    
+    # New format (preferred)
+    critical_issues = review.get("critical_issues", [])
+    high_priority = review.get("high_priority", [])
+    medium_priority = review.get("medium_priority", [])
+    suggestions = review.get("suggestions", [])
+    
+    # Add with severity labels
+    for issue in critical_issues:
+        issue["_severity_label"] = "🔴 Critical:"
+        all_issues.append(issue)
+    
+    for issue in high_priority:
+        issue["_severity_label"] = "🟠 High Priority:"
+        all_issues.append(issue)
+    
+    for issue in medium_priority:
+        issue["_severity_label"] = "🟡 Medium Priority:"
+        all_issues.append(issue)
+    
+    for issue in suggestions:
+        issue["_severity_label"] = "🔵 Suggestion:"
+        all_issues.append(issue)
+    
+    # Backward compatibility: handle old "issues" format
+    if not all_issues:
+        issues = review.get("issues", [])
+        for issue in issues:
+            severity = issue.get("severity", "medium")
+            if severity == "critical":
+                issue["_severity_label"] = "🔴 Critical:"
+            elif severity == "high":
+                issue["_severity_label"] = "🟠 High Priority:"
+            elif severity == "medium":
+                issue["_severity_label"] = "🟡 Medium Priority:"
+            else:
+                issue["_severity_label"] = "🔵 Suggestion:"
+            all_issues.append(issue)
+    
+    # Separate issues into file-specific and general
+    file_issues = []
+    general_issues = []
+    
+    for issue in all_issues:
+        file_path, _ = extract_file_and_line(issue)
+        if file_path:
+            file_issues.append(issue)
+        else:
+            general_issues.append(issue)
+    
+    # Post file-specific issues as individual threads
+    for issue in file_issues:
+        severity_label = issue.get("_severity_label", "")
+        try:
+            post_file_comment_thread(issue, severity_label)
+        except Exception as e:
+            log.warning(f"Failed to post file comment: {e}")
+    
+    # Post general issues as one threaded comment
+    if general_issues:
+        try:
+            general_summary = f"Found {len(general_issues)} general issue(s) not specific to any file:"
+            post_general_comment_thread(general_summary, general_issues, "🔍 General Issues")
+        except Exception as e:
+            log.warning(f"Failed to post general comment thread: {e}")
+    
+    # Log totals
+    log.info(f"Posted {len(file_issues)} file-specific comment(s)")
+    log.info(f"Posted {len(general_issues)} general issue(s) in one thread")
+
+
 # ---------------------------------------------------------------------------
 # Copilot CLI Review Engine
 # ---------------------------------------------------------------------------
@@ -1409,11 +1718,10 @@ def main():
         # Step 3: Parse and format the review
         log.info("Step 3: Parsing review results...")
         review = parse_review_response(raw_response)
-        comment = format_review_comment(review)
 
-        # Step 4: Post comment to PR
-        log.info("Step 4: Posting review to PR...")
-        post_pr_comment(comment)
+        # Step 4: Post individual comments to PR
+        log.info("Step 4: Posting review to PR as individual comment threads...")
+        post_individual_review_comments(review)
 
         # Summary
         issue_count = len(review.get("issues", []))
