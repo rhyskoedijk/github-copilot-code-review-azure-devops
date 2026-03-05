@@ -635,9 +635,7 @@ def post_file_comment_thread(issue: dict, severity_label: str = ""):
     if line_num:
         location += f":{line_num}"
     location += "`"
-    lines.append(f"**File:** {location}")
-    lines.append("")
-    
+
     # Changed code snippet
     if changed_code:
         lines.append("**Changed Code:**")
@@ -648,7 +646,7 @@ def post_file_comment_thread(issue: dict, severity_label: str = ""):
     
     # Problem
     if problem:
-        lines.append(f"**Problem:** {problem}")
+        lines.append(f"{problem}")
         lines.append("")
     
     # Impact
@@ -788,38 +786,31 @@ def post_individual_review_comments(review: dict):
     - General issues: One thread with summary parent and child comments
     - Overall summary: One thread with PR overview
     """
-    # Post overall summary first
     summary_lines = []
-    summary_lines.append("## 🤖 GitHub Copilot Code Review")
-    summary_lines.append("")
-    
+
     # Overall Assessment
     verdict = review.get("overall_assessment", review.get("verdict", "COMMENT")).upper()
     if verdict == "APPROVE":
-        summary_lines.append("**✅ Overall Assessment: LOOKS GOOD**")
+        summary_lines.append("✅ Looks Good! No issues found.")
     elif "REQUEST" in verdict or "CHANGES" in verdict:
-        summary_lines.append("**⚠️ Overall Assessment: REQUEST CHANGES**")
+        summary_lines.append("🚧 Changes have been suggested; Review them for relevance and accuracy.")
     else:
-        summary_lines.append("**💬 Overall Assessment: COMMENTS**")
+        summary_lines.append("💬 Comments have been made; Review them for relevance and accuracy.")
     summary_lines.append("")
     
     # Summary
     summary_text = review.get("summary", "")
     if summary_text:
-        summary_lines.append(f"> {summary_text}")
+        summary_lines.append(f"{summary_text}")
         summary_lines.append("")
     
     # Positive Notes
     positive_notes = review.get("positive_notes", [])
     if positive_notes:
-        summary_lines.append("### ✅ Positive Notes")
         summary_lines.append("")
         for note in positive_notes:
             summary_lines.append(f"- {note}")
         summary_lines.append("")
-    
-    # Post summary comment
-    post_pr_comment("\n".join(summary_lines))
     
     # Collect all issues from different severity categories
     all_issues = []
@@ -836,31 +827,16 @@ def post_individual_review_comments(review: dict):
         all_issues.append(issue)
     
     for issue in high_priority:
-        issue["_severity_label"] = "🟠 High Priority:"
+        issue["_severity_label"] = "🟠 High:"
         all_issues.append(issue)
     
     for issue in medium_priority:
-        issue["_severity_label"] = "🟡 Medium Priority:"
+        issue["_severity_label"] = "🟡 Medium:"
         all_issues.append(issue)
     
     for issue in suggestions:
         issue["_severity_label"] = "🔵 Suggestion:"
         all_issues.append(issue)
-    
-    # Backward compatibility: handle old "issues" format
-    if not all_issues:
-        issues = review.get("issues", [])
-        for issue in issues:
-            severity = issue.get("severity", "medium")
-            if severity == "critical":
-                issue["_severity_label"] = "🔴 Critical:"
-            elif severity == "high":
-                issue["_severity_label"] = "🟠 High Priority:"
-            elif severity == "medium":
-                issue["_severity_label"] = "🟡 Medium Priority:"
-            else:
-                issue["_severity_label"] = "🔵 Suggestion:"
-            all_issues.append(issue)
     
     # Separate issues into file-specific and general
     file_issues = []
@@ -888,6 +864,9 @@ def post_individual_review_comments(review: dict):
             post_general_comment_thread(general_summary, general_issues, "🔍 General Issues")
         except Exception as e:
             log.warning(f"Failed to post general comment thread: {e}")
+    
+    # Post summary comment
+    post_pr_comment("\n".join(summary_lines))
     
     # Log totals
     log.info(f"Posted {len(file_issues)} file-specific comment(s)")
