@@ -44,7 +44,7 @@ SYSTEM_PULLREQUEST_PULLREQUESTID = os.environ.get("SYSTEM_PULLREQUEST_PULLREQUES
 
 # Task inputs (set by task.json -> index.ts -> env vars)
 GITHUB_PAT = os.environ.get("INPUT_GITHUB_PAT", "")
-ADO_TOKEN = os.environ.get("SYSTEM_ACCESSTOKEN", "") or os.environ.get("INPUT_ADO_PAT", "")
+ADO_TOKEN = os.environ.get("INPUT_ADO_PAT", "") or os.environ.get("SYSTEM_ACCESSTOKEN", "")
 COPILOT_MODEL = os.environ.get("INPUT_COPILOT_MODEL", "")
 MAX_FILES = int(os.environ.get("INPUT_MAX_FILES", "50"))
 MAX_LINES_PER_FILE = int(os.environ.get("INPUT_MAX_LINES_PER_FILE", "1000"))

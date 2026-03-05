@@ -15,9 +15,9 @@ async function run(): Promise<void> {
     const debug: string = tl.getInput("debug", false) || "false";
     const continueOnError: string = tl.getInput("continueOnError", false) || "true";
 
-    // Get System.AccessToken
+    // Get Azure DevOps token - prefer user-provided adoPat over System.AccessToken
     const systemToken: string =
-      tl.getVariable("System.AccessToken") || adoPat || "";
+      adoPat || tl.getVariable("System.AccessToken") || "";
 
     if (!systemToken) {
       tl.setResult(

@@ -47,8 +47,8 @@ async function run() {
         const promptFile = tl.getInput("promptFile", false) || "";
         const debug = tl.getInput("debug", false) || "false";
         const continueOnError = tl.getInput("continueOnError", false) || "true";
-        // Get System.AccessToken
-        const systemToken = tl.getVariable("System.AccessToken") || adoPat || "";
+        // Get Azure DevOps token - prefer user-provided adoPat over System.AccessToken
+        const systemToken = adoPat || tl.getVariable("System.AccessToken") || "";
         if (!systemToken) {
             tl.setResult(tl.TaskResult.Failed, 'No Azure DevOps access token found. Enable "Allow scripts to access OAuth token" in pipeline settings, or provide an ADO PAT.');
             return;
