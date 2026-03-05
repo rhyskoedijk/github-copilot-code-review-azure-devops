@@ -1,4 +1,4 @@
-# Local Test Script for AI Code Review Extension
+# Local Test Script for GitHub Copilot Code Review Extension
 # Usage: .\test-local.ps1 -GitHubPat "your-github-pat" -AdoOrg "your-org" -AdoProject "your-project" -RepoId "your-repo-id" -PrId "123"
 
 param(
@@ -34,7 +34,7 @@ param(
 )
 
 Write-Host "================================" -ForegroundColor Cyan
-Write-Host "AI Code Review - Local Test" -ForegroundColor Cyan
+Write-Host "GitHub Copilot Code Review - Local Test" -ForegroundColor Cyan
 Write-Host "================================" -ForegroundColor Cyan
 
 # Set Azure DevOps Task input environment variables
@@ -73,7 +73,7 @@ $taskDir = Join-Path $PSScriptRoot "tasks\GitHubCopilotCodeReviewTask"
 Push-Location $taskDir
 
 try {
-    Write-Host "Running AI Code Review task..." -ForegroundColor Green
+    Write-Host "Running GitHub Copilot Code Review task..." -ForegroundColor Green
     Write-Host ""
 
     # Run the Node.js task

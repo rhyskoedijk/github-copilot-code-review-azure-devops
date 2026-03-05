@@ -1,5 +1,5 @@
 #!/bin/bash
-# Local Test Script for AI Code Review Extension
+# Local Test Script for GitHub Copilot Code Review Extension
 # Usage: ./test-local.sh --github-pat "your-pat" --ado-org "org" --ado-project "project" --repo-id "repo" --pr-id "123"
 
 set -e
@@ -49,7 +49,7 @@ fi
 ADO_PAT=${ADO_PAT:-$GITHUB_PAT}
 
 echo "================================"
-echo "AI Code Review - Local Test"
+echo "GitHub Copilot Code Review - Local Test"
 echo "================================"
 echo ""
 echo "Configuration:"
@@ -83,7 +83,7 @@ export GITHUB_TOKEN="$GITHUB_PAT"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$SCRIPT_DIR/tasks/GitHubCopilotCodeReviewTask"
 
-echo "Running AI Code Review task..."
+echo "Running GitHub Copilot Code Review task..."
 echo ""
 
 node index.js

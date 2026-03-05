@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-AI Code Review for Azure DevOps Pull Requests
+GitHub Copilot Code Review for Azure DevOps Pull Requests
 Uses GitHub Copilot CLI instead of OpenAI API for code analysis.
 
 Architecture:
@@ -1315,7 +1315,7 @@ def truncate_diff(diff: str, max_chars: int = 400000) -> str:
 def main():
     """Main entry point for the code review task."""
     log.info("=" * 60)
-    log.info("AI Code Review - Powered by GitHub Copilot")
+    log.info("GitHub Copilot Code Review")
     log.info("=" * 60)
 
     # Validate required inputs
@@ -1396,7 +1396,7 @@ def main():
         if not diff.strip():
             log.info("No reviewable changes found in this PR.")
             post_pr_comment(
-                "## 🤖 AI Code Review (Powered by GitHub Copilot)\n\n"
+                "## 🤖 GitHub Copilot Code Review\n\n"
                 "No reviewable code changes detected in this PR. "
                 "This may be because the changes are in unsupported file types."
             )
@@ -1437,7 +1437,7 @@ def main():
             log.warning("continueOnError is enabled, pipeline will not fail")
             try:
                 post_pr_comment(
-                    "## 🤖 AI Code Review (Powered by GitHub Models API)\n\n"
+                    "## 🤖 GitHub Copilot Code Review\n\n"
                     f"⚠️ Review could not be completed: `{str(e)[:200]}`\n\n"
                     "This may be due to GitHub PAT permissions, API availability, "
                     "or the PR being too large. Check the pipeline logs for details."

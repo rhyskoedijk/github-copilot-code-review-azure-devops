@@ -1,7 +1,7 @@
 {
   "name": "ai-code-review-task",
   "version": "2.0.0",
-  "description": "AI Code Review Task for Azure DevOps",
+  "description": "GitHub Copilot Code Review Task for Azure DevOps",
   "main": "index.js",
   "scripts": {
     "build": "tsc -p tsconfig.json"
